@@ -108,6 +108,16 @@ the memory of a process takes longer the more memory it has, e.g., some tens
 of milliseconds for tens of GB with the `pss` method, so very short intervals
 slow down the command.
 
+For example, in R processes with six forked workers using up to 6 GB in all,
+the anonymous memory of a cgroup and the sum of the `Pss_Anon` of its
+processes, sampled at the same times, agreed within 1%, except at the moments
+when workers started or ended, while the processes were being read. However, the
+high-water mark of the cgroup exceeded the peak of its samples every 100
+milliseconds by 0.7–4.4%, probably because of transient peaks when the
+workers end and the main process collects their results, which the samples
+missed also every 50 milliseconds. The `pss` method also slowed down these processes by
+2–4%.
+
 The methods also measure different memory: the `cgroup` method includes the
 page cache, which `group_mem_high` of the other methods excludes, and the
 `footprint` method includes compressed and swapped memory, which the Linux
