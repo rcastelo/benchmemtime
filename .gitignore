@@ -1,0 +1,4 @@
+benchmemtime
+testa
+*.dSYM/
+*.o
