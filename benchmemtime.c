@@ -5,9 +5,10 @@
 // SPDX-FileCopyrightText: © 2022 Georg Sauthoff <mail@gms.tf>
 // SPDX-FileCopyrightText: © 2026 Robert Castelo <robert.castelo@upf.edu>
 //
-// benchmemtime derives from cgmemtime (https://github.com/gsauthof/cgmemtime),
-// whose interface and output it keeps. The memory of the command and its
-// descendants is measured by one of the following methods, see README.md:
+// benchmemtime derives from cgmemtime (https://github.com/gsauthof/cgmemtime,
+// https://codeberg.org/gms/cgmemtime) whose interface and output it keeps. The
+// memory of the command and its descendants is measured by one of the following
+// methods, see README.md:
 //
 //   cgroup     (Linux) the command runs in a control group (cgroup) v2 of its
 //              own, whose high-water mark (memory.peak) is kept by the kernel,

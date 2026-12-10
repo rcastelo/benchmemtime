@@ -1,11 +1,12 @@
 # Benchmarking main memory and CPU usage
 
-The benchmemtime tool, derived from
-[cgmemtime](https://github.com/gsauthof/cgmemtime), benchmarks the consumption
-of main memory and CPU time of a given command, including all its descendant
-processes, in both Linux and macOS. For example, a process that allocates
-10 MiB and forks three processes that allocate 20, 30 and 40 MiB at the same
-time uses 100 MiB:
+[![License](https://img.shields.io/badge/license-GPL--3+-blue.svg)][gpl]
+
+The benchmemtime tool benchmarks the consumption of main memory and CPU time of
+a given command, including all its descendant processes, in both Linux and
+macOS. It is derived from [cgmemtime](https://codeberg.org/gms/cgmemtime). For
+example, a process that allocates 10 MiB and forks three processes that allocate
+20, 30 and 40 MiB at the same time uses 100 MiB:
 
 ```
 $ ./benchmemtime ./testa x 10 20 30 40
@@ -53,7 +54,7 @@ benchmemtime [OPTION..] COMMAND [COMMAND_OPTION..]
 | `-i MSEC` | sampling interval in milliseconds (default: 100) |
 | `-V` | display the version |
 | `-h` | display the help |
-| `-m CGFS`, `-c DIR`, `-Z` | options of the `cgroup` method, as in cgmemtime, see `-h` |
+| `-m CGFS`, `-c DIR`, `-Z` | options of the `cgroup` method, use `-h` |
 
 The machine readable output has the columns user and system CPU time and wall
 clock time, in seconds, `child_RSS_high` and `group_mem_high`, in KiB, and,
@@ -139,18 +140,20 @@ benchmemtime keeps the interface and output of cgmemtime, adding the following:
 
 ## Contributions
 
-This software has been built on top of
-[cgmemtime](https://github.com/gsauthof/cgmemtime), by Georg Sauthoff,
-with the assistance of Claude Code (Anthropic). Contributions are welcome,
-as long as contributors abide to the terms of the
-[Contributor Covenant 3.0 Code of Conduct](https://www.contributor-covenant.org/version/3/0/code_of_conduct). If you want to contribute, please open an
+This software has been built on top of `cgmemtime` (see its former archived
+[GitHub repo](https://github.com/gsauthof/cgmemtime) and its currently
+maintained [Codeberg repo](https://codeberg.org/gms/cgmemtime)), by Georg
+Sauthoff, with the assistance of Claude Code (Anthropic). Contributions are
+welcome, as long as contributors abide to the terms of the
+[Contributor Covenant 3.0 Code of Conduct](https://www.contributor-covenant.org/version/3/0/code_of_conduct).
+If you want to contribute, please open an
 [issue](https://github.com/rcastelo/benchmemtime/issues) to start discussing
 your suggestion or, in case of a bugfix or a straightforward feature, submit
-[pull request](https://github.com/rcastelo/benchmemtime/pulls).
+a [pull request](https://github.com/rcastelo/benchmemtime/pulls).
 
 ## License
 
 benchmemtime is free software, distributed under the
 [GNU General Public License version 3](LICENSE) or later. It derives from
-[cgmemtime](https://github.com/gsauthof/cgmemtime), © 2022 Georg Sauthoff,
+[cgmemtime](https://codeberg.org/gms/cgmemtime), © 2022 Georg Sauthoff,
 distributed under the same license.
