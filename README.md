@@ -157,3 +157,5 @@ benchmemtime is free software, distributed under the
 [GNU General Public License version 3](LICENSE) or later. It derives from
 [cgmemtime](https://codeberg.org/gms/cgmemtime), © 2022 Georg Sauthoff,
 distributed under the same license.
+
+[gpl]: https://en.wikipedia.org/wiki/GNU_General_Public_License
