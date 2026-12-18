@@ -98,7 +98,11 @@ systems with cgroup v1, and `footprint` on macOS.
   by Activity Monitor, which includes compressed and swapped memory, and
   excludes the page cache. Pages that forked processes share copy-on-write
   are counted once, in the command. Since the footprint excludes the page
-  cache, the anonymous memory of the samples is the memory itself.
+  cache, the anonymous memory of the samples is the memory itself. The
+  command runs in a process group of its own, so that its descendants are
+  killed also when their parent ended before a sample saw them. It therefore
+  can't read from the terminal, and benchmemtime forwards to it Ctrl+C,
+  SIGTERM and SIGHUP.
 
 ### Comparing methods
 

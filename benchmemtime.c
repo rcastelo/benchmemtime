@@ -40,7 +40,7 @@
 #error "benchmemtime runs only on Linux and macOS"
 #endif
 
-#define VERSION "0.1.0"
+#define VERSION "0.2.0"
 
 // the methods, the default one (auto) being the first that can be used
 static const Method *const methods[] = {
@@ -332,6 +332,18 @@ static void write_sample(FILE *samples, const Sample *s)
             (unsigned long long) (s->anon / 1024));
 }
 
+// the process group of the command, once it runs, when the method runs it in
+// one of its own
+static volatile sig_atomic_t command_pgid = 0;
+
+// forwards a signal to the process group of the command, which the terminal
+// no longer sends it to, since it is not the foreground process group
+static void forward_signal(int sig)
+{
+    if (command_pgid > 0)
+        killpg((pid_t) command_pgid, sig);
+}
+
 // runs the command until it ends, sampling its memory every -i milliseconds
 // with -s or a sampled method, and gives its exit status, 128 plus the signal
 // that killed it, or a negative value on error
@@ -342,19 +354,32 @@ static int execute(const Args *args, const Method *m, pid_t *opid, Result *res)
         fprintf(stderr, "gettime start failed: %d - %s\n", errno, strerror(errno));
         return -1;
     }
+    // otherwise, Ctrl+C/+] also kill benchmemtime before it has a chance
+    // printing its summary. when the command runs in a process group of its
+    // own, they are forwarded to it, together with SIGTERM and SIGHUP, from
+    // before it runs, not to miss any; execvp() resets the handlers in the
+    // command. otherwise, they are ignored once the command runs, which gets
+    // them from the terminal
+    struct sigaction sa = {
+        .sa_handler = m->own_group ? forward_signal : SIG_IGN
+    };
+    if (m->own_group &&
+        (sigaction(SIGTERM, &sa, 0) == -1 || sigaction(SIGHUP, &sa, 0) == -1 ||
+         sigaction(SIGINT, &sa, 0) == -1 || sigaction(SIGQUIT, &sa, 0) == -1))
+        fprintf(stderr, "failed to forward signals: %d - %s\n", errno, strerror(errno));
+
     pid_t pid = m->spawn ? m->spawn(args) : spawn_fork(args);
     if (pid == -1)
         return -2;
     *opid = pid;
+    command_pgid = pid;
 
-    struct sigaction sa = {
-        .sa_handler = SIG_IGN
-    };
-    // otherwise, Ctrl+C/+] also kill benchmemtime before it has a chance printing its summary
-    if (sigaction(SIGINT, &sa, 0) == -1)
-        fprintf(stderr, "failed to ignore SIGINT: %d - %s\n", errno, strerror(errno));
-    if (sigaction(SIGQUIT, &sa, 0) == -1)
-        fprintf(stderr, "failed to ignore SIGQUIT: %d - %s\n", errno, strerror(errno));
+    if (!m->own_group) {
+        if (sigaction(SIGINT, &sa, 0) == -1)
+            fprintf(stderr, "failed to ignore SIGINT: %d - %s\n", errno, strerror(errno));
+        if (sigaction(SIGQUIT, &sa, 0) == -1)
+            fprintf(stderr, "failed to ignore SIGQUIT: %d - %s\n", errno, strerror(errno));
+    }
 
     FILE *samples = 0;
     if (args->samples && !(samples = fopen(args->samples, "w")))

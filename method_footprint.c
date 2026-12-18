@@ -31,8 +31,14 @@
 // tree are remembered, by their pid and start time, and those still running
 // are counted, and killed by -M, also after leaving it, as cgroups do on
 // Linux. Those still running when the command ends are killed, because they
-// would otherwise keep running, and holding the output of benchmemtime open,
-// except those forked since the last sample, which are missed.
+// would otherwise keep running, and holding the output of benchmemtime open.
+// Since processes forked since the last sample are not seen, e.g., the
+// workers that parallel::mclapply() forks for each call, the command runs in
+// a process group of its own, which its descendants keep after leaving the
+// tree, and the processes of this group are killed too. A command in a
+// process group of its own is not in the foreground process group of the
+// terminal, so it can't read from it, and the front end forwards to it the
+// signals that the terminal sends, e.g., Ctrl+C.
 
 #ifdef __APPLE__
 
@@ -65,6 +71,26 @@ static int fp_setup(const Args *args, bool required)
     (void) args;
     (void) required;
     return 0;
+}
+
+// runs the command in a process group of its own, whose id is its pid
+static pid_t fp_spawn(const Args *args)
+{
+    pid_t pid = fork();
+    if (pid == -1) {
+        fprintf(stderr, "fork failed: %d - %s\n", errno, strerror(errno));
+        return -1;
+    }
+    if (!pid) { // child
+        setpgid(0, 0);
+        execvp(*args->child_argv, args->child_argv);
+        fprintf(stderr, "execvp failed: %d - %s\n", errno, strerror(errno));
+        _exit(errno == ENOENT ? 127 : 126);
+    }
+    // also in the parent, so that the group exists before the first sample;
+    // it fails harmlessly when the child already ran execvp()
+    setpgid(pid, pid);
+    return pid;
 }
 
 // stores in 'tree' pid and all its descendants, returning their number
@@ -192,19 +218,37 @@ static int kill_seen(pid_t except)
     return n;
 }
 
+// kills (SIGKILL) the processes of the process group 'pgid' and those seen
+// that are still running, other than 'except', returning their number; the
+// processes of the group are killed one by one, to count them, and then all
+// at once, to also kill those forked meanwhile
+static int kill_all(pid_t pgid, pid_t except)
+{
+    pid_t pids[MAX_PIDS];
+    int n = 0;
+    int nb = proc_listpids(PROC_PGRP_ONLY, (uint32_t) pgid, pids, sizeof pids);
+    for (int i = 0; i < nb / (int) sizeof(pid_t); i++)
+        if (pids[i] > 0 && pids[i] != except && kill(pids[i], SIGKILL) == 0)
+            n++;
+    killpg(pgid, SIGKILL);
+    // the processes seen that are still running were not in the group
+    return n + kill_seen(except);
+}
+
 static void fp_kill_group(pid_t pid)
 {
     kill(pid, SIGKILL);
-    kill_seen(pid);
+    kill_all(pid, pid);
 }
 
 // kills the processes left after the command 'pid' ended, which left its
-// tree when it ended
+// tree when it ended; its process group outlives it while they run, and its
+// id can't be reused meanwhile
 static int fp_finish(const Args *args, pid_t pid, Result *res)
 {
     (void) args;
     (void) res;
-    int n = kill_seen(pid);
+    int n = kill_all(pid, pid);
     if (n > 0)
         fprintf(stderr, "Killed %d process%s left after the command ended\n",
                 n, n == 1 ? "" : "es");
@@ -221,8 +265,9 @@ const Method method_footprint = {
     .name = "footprint",
     .help = "(macOS) sampled physical footprint of the processes",
     .sampled = true,
+    .own_group = true,
     .setup = fp_setup,
-    .spawn = 0,
+    .spawn = fp_spawn,
     .sample = fp_sample,
     .kill_group = fp_kill_group,
     .finish = fp_finish,

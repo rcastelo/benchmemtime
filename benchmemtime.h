@@ -67,6 +67,11 @@ struct Method {
     // samples it every -i milliseconds, also without -s, keeps its high-water
     // mark, and enforces the memory limit -M with kill_group()
     bool sampled;
+    // whether spawn() runs the command in a process group of its own, which
+    // keeps its descendants also after their parent ends, so that the front
+    // end forwards to it the signals that the terminal sends to the
+    // foreground process group, e.g., Ctrl+C
+    bool own_group;
     // prepares the method before running the command; it gives 0 when the
     // method can be used, and otherwise the exit status of benchmemtime,
     // after explaining why on stderr. when 'required' is false, the front
